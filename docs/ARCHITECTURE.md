@@ -2,7 +2,7 @@
 
 **Status:** Phase 1 - architectural research and baseline decisions  
 **Scope:** 32-bit minimal SIMT core for academic RTL and VLSI study  
-**Implementation status:** No RTL, synthesis, timing, area, or layout results exist yet.
+**Implementation status:** No RTL, synthesis, timing, area, or layout results exist yet. Phase 2 ISA encoding is specified in [ISA.md](ISA.md).
 
 ## 1. Objective
 

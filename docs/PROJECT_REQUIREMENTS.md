@@ -4,7 +4,7 @@
 
 LISA shall be a minimal 32-bit SIMT processor implemented in synthesizable SystemVerilog for an academic VLSI project.
 
-The Phase 1 deliverable is architecture and design research. It does not include RTL implementation.
+The Phase 1 deliverable is architecture and design research. Phase 2 defines the ISA and encoding specification. Neither phase includes RTL implementation.
 
 ## 2. Functional Requirements
 
@@ -126,7 +126,68 @@ LR-03: A small synthesis-compatible counter is to be used to validate tools afte
 
 LR-04: Preliminary physical design shall follow the laboratory flow only after functional simulation and synthesis are established.
 
-## 8. Out of Scope for Phase 1
+## 8. Supervisor Requirements from Amnon
+
+The following requirements are the primary project scope. They do not imply implementation in Phase 2.
+
+| ID | Original requirement |
+|---|---|
+| AM-01 | Give a name to the processor. |
+| AM-02 | Decide which commands to support. |
+| AM-03 | Basic arithmetic: ADD, SUB, AND, OR, XOR. |
+| AM-04 | Memory: LOAD and STORE. |
+| AM-05 | Later: Branch and Jump. |
+| AM-06 | SIMT synchronization: BAR. |
+| AM-07 | Each thread has its own thread ID. |
+| AM-08 | Build a schematic similar to a RISC-V datapath. |
+| AM-09 | Perform a virtual simulation on the schematic. |
+| AM-10 | Run a simple simulation in the VLSI laboratory. |
+| AM-11 | Implement the design in SystemVerilog. |
+| AM-12 | Run final processor simulations. |
+| AM-13 | Optionally compare against RISC-V. |
+| AM-14 | Perform synthesis and preliminary layout. |
+| AM-15 | Prepare presentations and the project book. |
+
+## 9. Requirements Traceability
+
+Status meanings:
+
+- `Documented`: the requirement has been specified but implementation is not started.
+- `Partially specified`: the architectural role is defined, but implementation and verification remain future work.
+- `Planned`: the requirement is reserved for a later approved phase.
+- `Future verification`: no RTL or laboratory result exists and must not be reported until executed.
+
+| ID | Requirement | Corresponding document | Intended implementation module | Verification method | Status |
+|---|---|---|---|---|---|
+| AM-01 | Processor name | `README.md`, `docs/ARCHITECTURE.md` | Project/module namespace | Repository and RTL naming review | Documented |
+| AM-02 | Select commands | `docs/ISA.md`, `docs/INSTRUCTION_ENCODING.md` | `instruction_decoder`, `control_unit` | Encoding collision script and decoder tests | Partially specified |
+| AM-03 | Arithmetic | `docs/ISA.md`, `docs/CONTROL_SIGNALS.md` | `alu`, `alu_control`, four `execution_lane` modules | Instruction-directed and randomized arithmetic tests | Documented |
+| AM-04 | Memory | `docs/ISA.md`, `docs/MEMORY_SEMANTICS.md` | `memory_arbiter`, shared data memory | Stall, handshake, load routing, store-repeat tests | Documented |
+| AM-05 | Branch and Jump | `docs/ISA.md`, `docs/INSTRUCTION_ENCODING.md` | `branch_unit`, future PC multiplexer | Reserved encoding and future branch/jump tests | Planned |
+| AM-06 | BAR | `docs/MEMORY_SEMANTICS.md`, `docs/CONTROL_SIGNALS.md` | `barrier_controller` or FSM-owned state | Arrival-mask and memory-completion assertions | Documented |
+| AM-07 | Thread IDs | `docs/ARCHITECTURE.md`, `docs/ISA.md` | `thread_id`, TID writeback selector | TID x1 directed test across lanes 0-3 | Documented |
+| AM-08 | RISC-V-style schematic | `docs/ARCHITECTURE.md`, `docs/DATAPATH.md` future | Full datapath integration | Schematic-to-RTL comparison | Planned; no diagram implementation claim |
+| AM-09 | Virtual simulation | `model/` reference model, `docs/VIRTUAL_SIMULATION.md` future | Python model and RTL simulator | Python/RTL cycle comparison | Future verification |
+| AM-10 | Laboratory simple simulation | `docs/VERIFICATION_PLAN.md`, `docs/RESULTS.md` future | Counter test first, then processor testbench | Executed laboratory logs and waveforms | Future verification |
+| AM-11 | SystemVerilog implementation | RTL modules under `rtl/` | All Phase 6 modules | Compile, lint, unit, and integration tests | Planned |
+| AM-12 | Final processor simulation | `tb/`, `docs/VERIFICATION_PLAN.md` future | Integrated `lisa_top` | Full self-checking processor tests | Future verification |
+| AM-13 | RISC-V comparison | `docs/RESULTS.md` future | Optional benchmark harness | Equivalent workload performance/area comparison | Optional; no result yet |
+| AM-14 | Synthesis and layout | `docs/SYNTHESIS.md`, `docs/PHYSICAL_DESIGN.md` future | Laboratory synthesis and P&R flow | Actual reports and layout checks | Future verification |
+| AM-15 | Presentations and project book | `presentations/`, project documentation | Editorial and diagram artifacts | Mid/final review and export checks | Planned |
+
+## 10. Phase 2 Minimum ISA Scope
+
+The initial Phase 2 ISA includes ADD, SUB, AND, OR, XOR, LOAD, STORE, TID, and BAR.
+
+ADDI is retained as a minimal supporting instruction because it initializes small constants and constructs memory offsets without a separate LUI-like path.
+
+HALT is retained for controlled simulation termination. It is a small architectural state, not a general host/system instruction.
+
+MOV is implemented only as `ADD rd,rs,x0`. NOP is implemented only as `ADDI x0,x0,0`. LUI is omitted until the project has a demonstrated requirement.
+
+BEQ, BNE, and JUMP are reserved encodings and are not active in the initial implementation.
+
+## 11. Out of Scope for Phase 1
 
 - SystemVerilog RTL;
 - branch divergence hardware;
