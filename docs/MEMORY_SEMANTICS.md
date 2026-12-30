@@ -97,6 +97,14 @@ address[i] = rs1_lane[i] + sign_extend(offset)
 memory[address[i]] = rs2_lane[i]
 ```
 
+The masks have exact meanings:
+
+- `pending_mask[i] = 1`: lane i request has not yet been accepted.
+- `accepted_mask[i] = 1`: lane i request was accepted and is awaiting response.
+- `completed_mask[i] = 1`: lane i request completed successfully.
+
+On acceptance: clear `pending_mask[i]` and set `accepted_mask[i]`. On response completion: clear `accepted_mask[i]` and set `completed_mask[i]`. Exactly one accepted bit may be set.
+
 Each lane produces at most one write request. The arbiter processes them serially with fixed priority:
 
 1. initialize `pending_mask` to the active lane mask at instruction decode;
@@ -126,7 +134,6 @@ lane_id               2-bit
 address[31:0]         32-bit
 write_data[31:0]      32-bit
 response_valid        1-bit
-transaction_id[31:0]  32-bit
 read_data[31:0]       32-bit
 ```
 
@@ -134,27 +141,35 @@ The request and response behavior is explicit:
 
 1. The arbiter asserts `request_valid` only for the selected lane.
 2. A request is accepted when `request_valid && request_ready`.
-3. On acceptance, `pending_mask[selected_lane]` is cleared, `accepted_mask[selected_lane]` is set, and `transaction_id` is latched for the accepted request.
-4. The arbiter waits for `response_valid && (response_transaction_id == transaction_id)`.
-5. For LOAD, response data is written only to `selected_lane`; accepted state is cleared and completed state is set.
+3. On acceptance, `pending_mask[selected_lane]` is cleared and `accepted_mask[selected_lane]` is set.
+4. The arbiter has exactly one accepted transaction and waits for `response_valid` for that transaction.
+5. For LOAD, `LoadResponseValid[selected_lane]` is asserted for the completing cycle, response data is written only to `selected_lane`, accepted state is cleared, and completed state is set.
 6. For STORE, the matching acknowledgment/response completes the write; accepted state is cleared and completed state is set.
-7. The arbiter cannot present an accepted lane again until reset or a new instruction.
+7. The arbiter cannot present the accepted lane again during the outstanding transaction.
 
-The data-memory system echoes the request's transaction ID. Transaction IDs are generated from a monotonically increasing processor generation counter and a reset-safe request sequence. Reset invalidates all pre-reset IDs. This distinguishes a post-reset lane 0 request from a pre-reset lane 0 response. As a secondary guard, reset prevents the memory from issuing post-reset responses for transactions that were not accepted after reset.
+Transaction IDs are not necessary in this design because only one request is outstanding and reset cancels pre-reset memory activity.
 
-Cycle-by-cycle stale-response example:
+This requires the following memory reset contract:
+
+- assertion of reset cancels every in-flight request;
+- the memory discards or withholds responses for pre-reset requests;
+- no `response_valid` is returned for a pre-reset transaction after reset is released;
+- a request accepted after reset is the only request that may receive a response;
+- the processor ignores a response unless the accepted mask contains the selected lane.
+
+Cycle-by-cycle reset example:
 
 ```text
-Old transaction: reset epoch 0, lane 0, transaction ID 0x00000040, response delayed
-C0: Processor accepts reset and sets epoch 1 / pending masks to zero.
-C1: Old memory response 0xDEAD for transaction ID 0x00000040 arrives.
-C2: Processor has no accepted ID 0x00000040, so it ignores the response.
-C3: Processor starts lane 0 transaction ID 0x00000041.
-C4: Memory responds 0x1234 for ID 0x00000041.
-C5: Because the latched ID matches, lane 0 loads 0x1234; the old response is never visible.
+Before reset: lane 0 STORE accepted, pending=1110, accepted=0001, completed=0000.
+C0: Reset asserted. Processor clears all masks and request_valid; memory cancels lane 0 write.
+C1: Reset remains asserted. Pre-reset response is withheld and response_valid=0.
+C2: Reset released. Processor starts the post-reset instruction stream at PC 0.
+C3: New lane 0 LOAD request may be issued; pending and accepted masks are initialized anew.
+C4: Lane 0 request is accepted and accepted_mask=0001.
+C5: Only a post-reset response is recognized; it cannot be confused with the canceled old response.
 ```
 
-Transaction ID wraparound is not considered in this finite baseline. A future implementation shall choose a 32-bit counter and document the wrap policy.
+If the laboratory memory cannot guarantee cancellation/withholding, transaction IDs must be restored; the present baseline does not include IDs under the chosen reset contract.
 
 The PC remains stalled through matching completion. `MemBusy` is asserted until `completed_mask == required_mask` and no accepted request remains.
 
@@ -170,7 +185,7 @@ The processor stalls if:
 - `request_valid` is asserted but `request_ready` is false;
 - a request was accepted but `response_valid` is false;
 - load writeback for the selected lane is pending;
-- the barrier controller has not released;
+- the BAR PC hold has not released;
 - an illegal instruction or misaligned access is active;
 - reset or HALT state is active.
 
@@ -268,11 +283,10 @@ Reset is synchronous or asynchronous only as explicitly selected in RTL. Phase 2
 - selected lane = 0;
 - request valid = 0;
 - barrier PC hold = 0;
-- barrier state = idle;
 - register files = 0;
 - lane Thread IDs remain 0, 1, 2, 3.
 
-A response arriving after reset is ignored and must not write a register or alter memory.
+A pre-reset response is invalid under the memory reset contract: reset cancels in-flight memory activity and the memory withholds/discards pre-reset responses. After reset is released, a processor response is accepted only if the accepted mask currently contains the selected lane. No transaction ID is required. If a future memory implementation cannot guarantee reset cancellation, transaction IDs must be added as a separate request/response correlation mechanism.
 
 ## 15. HALT and Program Termination
 

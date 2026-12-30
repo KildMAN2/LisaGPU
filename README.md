@@ -21,7 +21,8 @@ LisaGPU/
 │   ├── INSTRUCTION_ENCODING.md
 │   ├── CONTROL_SIGNALS.md
 │   ├── MEMORY_SEMANTICS.md
-│   └── INSTRUCTION_EXAMPLES.md
+│   ├── INSTRUCTION_EXAMPLES.md
+│   └── VIRTUAL_SIMULATION.md
 ├── rtl/                 # Reserved for Phase 6
 ├── tb/                  # Reserved for verification
 ├── model/               # Reserved for Python reference model
@@ -46,6 +47,7 @@ LisaGPU/
 - `docs/MEMORY_SEMANTICS.md` - byte addressing, handshake, stalls, barriers, and reset
 - `docs/INSTRUCTION_EXAMPLES.md` - TID, vector, and shared-memory programs
 - `scripts/verify_lisa_isa.py` - independent encoding and collision validation
+- `docs/VIRTUAL_SIMULATION.md` - explicit cycle traces for instructions and memory/fault/reset cases
 
 Amnon's primary project requirements and the implementation traceability table are maintained in `docs/PROJECT_REQUIREMENTS.md`.
 

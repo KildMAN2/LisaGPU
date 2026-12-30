@@ -244,7 +244,7 @@ Reset must restore:
 - completed request masks to 0;
 - pending memory lane to 0;
 - barrier PC hold cleared;
-- transaction ID generation counter invalidated/reset;
+- memory reset cancellation contract honored by clearing processor memory state;
 - register files to 0;
 - memory request valid to 0.
 

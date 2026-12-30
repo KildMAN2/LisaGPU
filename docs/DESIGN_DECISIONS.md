@@ -406,7 +406,7 @@ The exact offset scale is to be selected in Phase 2 and applied consistently in 
 - share decode and control between lanes;
 - share one PC and one instruction memory interface;
 - share one data memory and one arbiter;
-- use one barrier state machine;
+- use no dedicated barrier state machine in initial lockstep operation;
 - keep arithmetic as ADD/SUB plus AND/OR/XOR rather than complex ALUs;
 - reset only necessary architectural state.
 

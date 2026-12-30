@@ -18,6 +18,8 @@ The main FSM provides stall and completion signals.
 | `InstructionComplete` | 1 | FSM | Whether the instruction may advance PC |
 | `Fault` | 1 | FSM | Latches illegal or misaligned fault |
 | `Halted` | 1 | FSM | Latches HALT state |
+| `Reset` | 1 | Top-level | Asynchronous or synchronous reset/initialization state |
+| `IsLoad` | 1 | Decoder | Distinguishes response-driven LOAD writeback from InstructionComplete-driven writes |
 | `ALUSrc` | 1 | Decoder | Selects register or immediate operand |
 | `ALUControl` | 4 | ALU control | Selects ADD, SUB, AND, OR, or XOR |
 | `MemRead` | 1 | Decoder | Starts a LOAD request |
@@ -62,14 +64,16 @@ For lane i:
 
 ```text
 RegWriteEnable[i] = RegWriteIntent
-                    && rd != 0
+                    && (rd != 0)
                     && !Fault
                     && !Halted
-                    && InstructionComplete
-                    && (not LOAD or LoadResponseValid[i])
+                    && !Reset
+                    && (IsLoad
+                        ? LoadResponseValid[i]
+                        : InstructionComplete)
 ```
 
-For arithmetic, TID, ADDI, or MOV, `InstructionComplete` is true after the shared decode/execution step and `RegWriteEnable[i]` pulses once. For LOAD, `InstructionComplete` remains false until every required lane response has completed; only `LoadResponseValid[i]` for the matching lane permits lane i's write. A LOAD response cannot write another lane. Writes to `x0` are discarded in every lane because `rd != 0` is part of `RegWriteEnable[i]` and the register file also independently forces x0 to zero.
+For arithmetic, TID, ADDI, or MOV, `InstructionComplete` is true after the shared decode/execution step and `RegWriteEnable[i]` pulses once. For LOAD, lane i writes independently when `LoadResponseValid[i]` is true for that lane's validated response. Lane i may write before lane i+1 or later lanes complete. `InstructionComplete` for the LOAD becomes true only after all required completed lanes and writebacks are complete, at which point PCEn may advance the PC. A LOAD response cannot write another lane. Writes to `x0` are discarded in every lane because `rd != 0` is part of `RegWriteEnable[i]`, and the register file independently forces x0 to zero.
 
 `ALUSrc=0` selects `rs2`; `ALUSrc=1` selects a sign-extended I/S immediate.
 
