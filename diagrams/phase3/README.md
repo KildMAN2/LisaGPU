@@ -1,6 +1,8 @@
 # LISA | Phase 3 hardware schematics
 
-[Download all twelve sheets (PDF)](LISA.pdf) · [Editable lane diagram](02-Lane.svg)
+![Shared fetch, replicated execution and serialized data memory](00-Datapath.svg)
+
+[Open the single-sheet datapath](00-Datapath.svg) · [Download the twelve supporting sheets (PDF)](LISA.pdf) · [Editable lane diagram](02-Lane.svg)
 
 ![Four-lane core](01-Processor.svg)
 
@@ -35,6 +37,23 @@ Named nets connect across sheets. The blue broadcast bundles instruction fields 
 
 For an aligned LOAD or STORE, CHECK initializes pending to 1111. Any nonzero low address bits across the four lanes cause FAULT before any transfer. REQUEST drives valid and holds the selected lane, direction, address and data stable through acceptance. WAIT accepts a response only from a later edge. The selected lane register identifies the sole outstanding transfer. A write to x0 is suppressed without suppressing completion.
 
+## Virtual simulation from reset
+
+Read each row as one instruction, with results in lane order 0 through 3. Start at byte PC 0 with memory ready. Only x0 needs a known initial value.
+
+| PC | Instruction | Expected effect |
+|---|---|---|
+| 0 | `TID x1` | Writeback input 2 gives x1 = [0, 1, 2, 3] |
+| 4 | `ADD x2,x1,x1` | Input 0 gives x2 = [0, 2, 4, 6] |
+| 8 | `ADD x3,x2,x2` | x3 = [0, 4, 8, 12] |
+| 12 | `STORE x2,64(x3)` | Write [0, 2, 4, 6] to byte addresses [64, 68, 72, 76]. Hold PC through the last acknowledgment edge. |
+| 16 | `BAR` | Advance once the memory interface is idle. All four lanes share this PC. |
+| 20 | `LOAD x4,64(x3)` | Input 1 restores [0, 2, 4, 6] to x4, one lane per response. |
+| 24 | `XOR x5,x4,x2` | Expect four zeros. |
+| 28 | `HALT` | Hold PC at 28. |
+
+For a fault check, replace the STORE offset with 66. The alignment check must stop execution before the first request. No word may change.
+
 ## Worked LOAD timing
 
 Illustrative edge trace for LOAD x4,64(x3) with x3 = 4 × lane ID. Masks show state after each edge, lane 0 at right. Assume immediate request readiness and a response one cycle later.
@@ -56,4 +75,4 @@ This proposal uses the final response edge for retirement. C10 begins the next i
 
 ## Rebuild
 
-Run `python render.py` from this folder with Python 3, PyMuPDF, Pillow, Inkscape and DejaVu Sans installed. The script regenerates the SVGs, PNGs, PDF and local archive. Edit the generator for persistent changes. These are design drawings and hand traces. RTL simulation remains pending.
+Edit the standalone overview `00-Datapath.svg` directly. It is separate from the generated PDF. For sheets 01–12, run `python render.py` from this folder with Python 3, PyMuPDF, Pillow, Inkscape and DejaVu Sans installed. The script regenerates the SVGs, PNGs, PDF and local archive. Edit the generator for persistent changes. These are design drawings and hand traces. RTL simulation remains pending.

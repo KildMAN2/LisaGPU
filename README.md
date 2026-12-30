@@ -4,7 +4,11 @@ LISA is an academic SystemVerilog project for studying a minimal 32-bit SIMT pro
 
 ## Project Status
 
-**Current phase:** Phase 2 - ISA specification and instruction encoding
+**Current phase:** Phase 3 — hardware schematics and virtual simulation
+
+[Explore the four lanes and instruction traces](diagrams/phase3/README.md)
+
+![LISA datapath](diagrams/phase3/00-Datapath.svg)
 
 No RTL, testbench, synthesis, physical design, or measurement results are claimed yet.
 
