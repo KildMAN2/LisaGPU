@@ -62,7 +62,7 @@ Custom R-type. Opcode `0x0b`, funct3 `0`, rs1=`0`, rs2=`0`, funct7=`0`. It write
 
 ### BAR
 
-Custom R-type. Opcode `0x0b`, funct3 `1`, rs1=`0`, rs2=`0`, rd=`0`, funct7=`0`. Canonical word `0x0000100B`. It waits for prior memory completion and a 4-bit arrival mask.
+Custom R-type. Opcode `0x0b`, funct3 `1`, rs1=`0`, rs2=`0`, rd=`0`, funct7=`0`. Canonical word `0x0000100B`. In lockstep operation, all lanes arrive because they share the PC and execute the same instruction. BAR needs only a PC hold until prior memory operations are complete; no arrival register or dedicated controller is required.
 
 ### HALT
 

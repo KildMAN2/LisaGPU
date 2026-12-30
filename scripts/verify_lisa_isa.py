@@ -48,6 +48,13 @@ words = {
     "LOAD_x4_64_x3": i_type(64, 3, 0x2, 4, 0x03),
     "ADD_x2_x1_x1": r_type(0x00, 1, 1, 0x0, 2, 0x33),
     "ADD_x3_x2_x2": r_type(0x00, 2, 2, 0x0, 3, 0x33),
+    "ADDI_x5_256": i_type(256, 0, 0x0, 5, 0x13),
+    "ADDI_x6_512": i_type(512, 0, 0x0, 6, 0x13),
+    "ADDI_x7_768": i_type(768, 0, 0x0, 7, 0x13),
+    "ADD_x2_x2_x2": r_type(0x00, 2, 2, 0x0, 2, 0x33),
+    "ADD_x5_x5_x2": r_type(0x00, 2, 5, 0x0, 5, 0x33),
+    "ADD_x6_x6_x2": r_type(0x00, 2, 6, 0x0, 6, 0x33),
+    "ADD_x7_x7_x2": r_type(0x00, 2, 7, 0x0, 7, 0x33),
 }
 
 expected = {
@@ -63,6 +70,13 @@ expected = {
     "LOAD_x4_64_x3": 0x0401a203,
     "ADD_x2_x1_x1": 0x00108133,
     "ADD_x3_x2_x2": 0x002101b3,
+    "ADDI_x5_256": 0x10000293,
+    "ADDI_x6_512": 0x20000313,
+    "ADDI_x7_768": 0x30000393,
+    "ADD_x2_x2_x2": 0x00210133,
+    "ADD_x5_x5_x2": 0x002282b3,
+    "ADD_x6_x6_x2": 0x00230333,
+    "ADD_x7_x7_x2": 0x002383b3,
 }
 
 for name, word in words.items():
@@ -71,7 +85,7 @@ for name, word in words.items():
 
 keys = set()
 for name, word in words.items():
-    if name in ("NOP", "MOV") or name.startswith(("LOAD_", "STORE_", "ADD_")):
+    if name in ("NOP", "MOV") or name.startswith(("LOAD_", "STORE_", "ADD_", "ADDI_")):
         continue
     opcode = word & 0x7f
     funct3 = (word >> 12) & 0x7

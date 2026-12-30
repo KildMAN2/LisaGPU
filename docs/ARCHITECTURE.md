@@ -194,7 +194,7 @@ all participating lanes arrived AND all prior memory transactions completed
 
 BAR does not itself implement memory coherency beyond the blocking memory model. It is a sequencing primitive that confirms all lane executions reached the barrier and that previous memory requests returned.
 
-A dedicated controller is justified as small, explicit state, but no elaborate waiting queue is required. A future divergent design should replace the simple arrival mask with per-thread masks and an active-thread reconvergence structure.
+A dedicated controller is unnecessary in the initial architecture. Under shared-PC lockstep execution, every lane encounters BAR together; BAR holds PC advancement until prior memory operations complete. Future independent thread groups would require a per-group arrival mask and reconvergence state.
 
 ## 9. Initial ISA Scope
 
@@ -243,8 +243,8 @@ Reset must restore:
 - PC to 0;
 - completed request masks to 0;
 - pending memory lane to 0;
-- barrier state to idle;
-- arrival mask to 0;
+- barrier PC hold cleared;
+- transaction ID generation counter invalidated/reset;
 - register files to 0;
 - memory request valid to 0.
 

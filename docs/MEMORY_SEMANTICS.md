@@ -46,15 +46,24 @@ A word access is aligned only when:
 address[1:0] == 2'b00
 ```
 
-Misaligned LOAD or STORE behavior:
+Before a LOAD or STORE request is issued, the arbiter/controller validates all active lane effective addresses:
 
-- set `MisalignedMemoryAccess = 1`;
-- inhibit memory write;
-- prevent PC advance;
-- enter an architectural illegal/misaligned state;
-- expose PC and lane address for debug.
+```text
+all_aligned = AND over active lanes (effective_address_lane[1:0] == 0)
+```
 
-If the misalignment policy is later implemented as a trap, it will require a trap PC and trap state. No trap vector is specified in Phase 2.
+If any active lane is misaligned:
+
+- set `Fault = MISALIGNED_MEMORY`;
+- issue no `request_valid` to memory;
+- perform no register writes and no memory writes;
+- set `MemoryBusy = 0` and `PCEn = 0`;
+- hold PC and instruction address;
+- enter a latched fault state that remains until reset or an approved fault-handler policy.
+
+Example: lane 0 effective address 0x100 and lane 1 effective address 0x105 are validated for one STORE. Lane 1 is misaligned, so the instruction produces no lane 0 or lane 1 write request, no memory write, no register writeback, and no PC advance. Lane 0 is not partially executed.
+
+If a trap policy is later implemented, it will require a trap PC and trap state. No trap vector is specified in Phase 2.
 
 The memory arbiter must not split a misaligned word access into bytes.
 
@@ -88,19 +97,21 @@ address[i] = rs1_lane[i] + sign_extend(offset)
 memory[address[i]] = rs2_lane[i]
 ```
 
-Each lane produces one write request. The arbiter processes them serially:
+Each lane produces at most one write request. The arbiter processes them serially with fixed priority:
 
-1. select an uncompleted lane;
-2. present address and data;
-3. wait for `request_ready`;
-4. mark the request accepted;
-5. remove it from the pending mask;
-6. wait for response/acknowledgment;
-7. mark the lane complete.
+1. initialize `pending_mask` to the active lane mask at instruction decode;
+2. select the lowest set lane in `pending_mask`: lane 0, then lane 1, then lane 2, then lane 3;
+3. latch that lane in `selected_lane` and present address/data with `request_valid`;
+4. wait for `request_ready`; do not modify `pending_mask` while the request is unaccepted;
+5. on acceptance, clear `pending_mask[selected_lane]` and set `accepted_mask[selected_lane]`;
+6. keep `request_valid = 0` during the outstanding transaction;
+7. wait for a matching response/acknowledgment;
+8. for STORE, clear `accepted_mask` and set `completed_mask` only on the response; for LOAD, route data and set both in the same completing cycle;
+9. select the next lowest pending lane after completion.
 
-An accepted STORE is never reissued. If `request_ready` is asserted and `request_valid` is deasserted in a later cycle, the transaction must remain remembered as accepted.
+An accepted STORE is never reissued. A pending STORE address/data pair is latched with the selected lane and remains unchanged until response completion.
 
-Same-address stores are allowed. Their values are observed in arbitration order. The baseline round-robin or fixed-priority result must be deterministic and documented.
+For a store instruction, same-address requests execute in lane order 0, 1, 2, 3. The completed order is therefore also lane order, so lane 3 is the final value at that address.
 
 ## 7. Memory Request and Response Handshake
 
@@ -115,7 +126,7 @@ lane_id               2-bit
 address[31:0]         32-bit
 write_data[31:0]      32-bit
 response_valid        1-bit
-response_lane[1:0]    2-bit
+transaction_id[31:0]  32-bit
 read_data[31:0]       32-bit
 ```
 
@@ -123,15 +134,33 @@ The request and response behavior is explicit:
 
 1. The arbiter asserts `request_valid` only for the selected lane.
 2. A request is accepted when `request_valid && request_ready`.
-3. On acceptance, `pending_mask[selected_lane]` is cleared, `accepted_mask[selected_lane]` is set, and `current_lane` is latched.
-4. The arbiter waits for `response_valid && (response_lane == current_lane)`.
-5. For LOAD, response data is written only to `response_lane`; accepted state is cleared and completed state is set.
+3. On acceptance, `pending_mask[selected_lane]` is cleared, `accepted_mask[selected_lane]` is set, and `transaction_id` is latched for the accepted request.
+4. The arbiter waits for `response_valid && (response_transaction_id == transaction_id)`.
+5. For LOAD, response data is written only to `selected_lane`; accepted state is cleared and completed state is set.
 6. For STORE, the matching acknowledgment/response completes the write; accepted state is cleared and completed state is set.
 7. The arbiter cannot present an accepted lane again until reset or a new instruction.
 
-A response with no matching accepted lane is stale and is ignored. This prevents a delayed response from a previous reset or transaction from completing the wrong lane.
+The data-memory system echoes the request's transaction ID. Transaction IDs are generated from a monotonically increasing processor generation counter and a reset-safe request sequence. Reset invalidates all pre-reset IDs. This distinguishes a post-reset lane 0 request from a pre-reset lane 0 response. As a secondary guard, reset prevents the memory from issuing post-reset responses for transactions that were not accepted after reset.
+
+Cycle-by-cycle stale-response example:
+
+```text
+Old transaction: reset epoch 0, lane 0, transaction ID 0x00000040, response delayed
+C0: Processor accepts reset and sets epoch 1 / pending masks to zero.
+C1: Old memory response 0xDEAD for transaction ID 0x00000040 arrives.
+C2: Processor has no accepted ID 0x00000040, so it ignores the response.
+C3: Processor starts lane 0 transaction ID 0x00000041.
+C4: Memory responds 0x1234 for ID 0x00000041.
+C5: Because the latched ID matches, lane 0 loads 0x1234; the old response is never visible.
+```
+
+Transaction ID wraparound is not considered in this finite baseline. A future implementation shall choose a 32-bit counter and document the wrap policy.
 
 The PC remains stalled through matching completion. `MemBusy` is asserted until `completed_mask == required_mask` and no accepted request remains.
+
+Zero-cycle memory responses are not supported: `request_valid && request_ready` at clock C causes acceptance, and `response_valid` is recognized only on a later clock edge C+1 or later. This keeps request, acceptance, response, and load writeback as distinct state transitions.
+
+Fixed-priority starvation cannot occur within a finite memory instruction while memory responds: lane 0 finishes before lane 1 is selected, lane 1 before lane 2, and lane 2 before lane 3. If a lane is active, it remains set in `pending_mask` until its own response completes, and no later lane can block a higher-priority lane. A lower-priority lane can wait at most for the completion of lanes 0 through its immediate predecessor.
 
 ## 8. Stall Conditions
 
@@ -168,16 +197,15 @@ Memory completion may use a separate pending mask and accepted mask to distingui
 
 ## 10. Barrier Semantics
 
-A BAR executes in lockstep from the shared PC.
+A BAR executes in lockstep from the shared PC. Because every active lane encounters the same BAR instruction at the same PC, an arrival mask or dedicated barrier controller is unnecessary in the initial implementation.
 
 The barrier is released only when:
 
 ```text
-arrival_mask == active_lane_mask
-&& prior_memory_complete
+prior_memory_complete
 ```
 
-In the initial 4-lane implementation, `active_lane_mask = 4'b1111`.
+All lanes are already synchronized at the shared PC. The PC is held at BAR until `InstructionComplete` and `BarrierRelease` are true.
 
 A barrier does not flush or reorder memory on its own. It provides a sequencing boundary using the already-blocking memory model:
 
@@ -239,7 +267,7 @@ Reset is synchronous or asynchronous only as explicitly selected in RTL. Phase 2
 - accepted lane mask = 0;
 - selected lane = 0;
 - request valid = 0;
-- barrier arrival mask = 0;
+- barrier PC hold = 0;
 - barrier state = idle;
 - register files = 0;
 - lane Thread IDs remain 0, 1, 2, 3.
