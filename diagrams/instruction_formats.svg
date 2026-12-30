@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760">
+  <rect width="1200" height="760" fill="#f7f8fa"/>
+  <text x="60" y="55" font-family="Arial" font-size="30" font-weight="700" fill="#172033">LISA 32-bit Instruction Formats</text>
+  <g font-family="monospace" font-size="18">
+    <text x="60" y="110" font-weight="700">R-type: ADD, SUB, AND, OR, XOR, TID, BAR, HALT</text>
+    <rect x="60" y="130" width="210" height="50" fill="#dbeafe" stroke="#334155"/><rect x="270" y="130" width="150" height="50" fill="#dcfce7" stroke="#334155"/><rect x="420" y="130" width="150" height="50" fill="#ffedd5" stroke="#334155"/><rect x="570" y="130" width="90" height="50" fill="#ede9fe" stroke="#334155"/><rect x="660" y="130" width="150" height="50" fill="#fce7f3" stroke="#334155"/><rect x="810" y="130" width="210" height="50" fill="#e2e8f0" stroke="#334155"/>
+    <text x="125" y="161">funct7[31:25]</text><text x="320" y="161">rs2[24:20]</text><text x="470" y="161">rs1[19:15]</text><text x="590" y="161">f3</text><text x="705" y="161">rd[11:7]</text><text x="865" y="161">opcode[6:0]</text>
+
+    <text x="60" y="220" font-weight="700">I-type: ADDI, LOAD</text>
+    <rect x="60" y="240" width="360" height="50" fill="#dbeafe" stroke="#334155"/><rect x="420" y="240" width="150" height="50" fill="#ffedd5" stroke="#334155"/><rect x="570" y="240" width="90" height="50" fill="#ede9fe" stroke="#334155"/><rect x="660" y="240" width="150" height="50" fill="#fce7f3" stroke="#334155"/><rect x="810" y="240" width="210" height="50" fill="#e2e8f0" stroke="#334155"/>
+    <text x="180" y="271">imm[31:20]</text><text x="470" y="271">rs1[19:15]</text><text x="590" y="271">f3</text><text x="705" y="271">rd[11:7]</text><text x="865" y="271">opcode[6:0]</text>
+
+    <text x="60" y="330" font-weight="700">S-type: STORE</text>
+    <rect x="60" y="350" width="210" height="50" fill="#dbeafe" stroke="#334155"/><rect x="270" y="350" width="150" height="50" fill="#dcfce7" stroke="#334155"/><rect x="420" y="350" width="150" height="50" fill="#ffedd5" stroke="#334155"/><rect x="570" y="350" width="90" height="50" fill="#ede9fe" stroke="#334155"/><rect x="660" y="350" width="150" height="50" fill="#fce7f3" stroke="#334155"/><rect x="810" y="350" width="210" height="50" fill="#e2e8f0" stroke="#334155"/>
+    <text x="125" y="381">imm[11:5]</text><text x="320" y="381">rs2[24:20]</text><text x="470" y="381">rs1[19:15]</text><text x="590" y="381">f3</text><text x="705" y="381">imm[4:0]</text><text x="865" y="381">opcode[6:0]</text>
+
+    <text x="60" y="440" font-weight="700">B-type: reserved BEQ, BNE</text>
+    <rect x="60" y="460" width="960" height="50" fill="#fee2e2" stroke="#334155"/>
+    <text x="150" y="491">imm[12|10:5]</text><text x="360" y="491">rs2[24:20]</text><text x="500" y="491">rs1[19:15]</text><text x="600" y="491">f3[14:12]</text><text x="745" y="491">imm[4:1|11]</text><text x="880" y="491">opcode[6:0]</text>
+
+    <text x="60" y="550" font-weight="700">J-type: reserved JUMP / JAL x0,offset</text>
+    <rect x="60" y="570" width="960" height="50" fill="#fef3c7" stroke="#334155"/>
+    <text x="180" y="601">imm[20|10:1|11|19:12]</text><text x="650" y="601">rd[11:7]</text><text x="880" y="601">opcode[6:0]</text>
+  </g>
+  <text x="60" y="700" font-family="Arial" font-size="16" fill="#475569">All fields are 32-bit, MSB 31 to LSB 0. B/J immediates are sign-extended and PC-relative.</text>
+</svg>

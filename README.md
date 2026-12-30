@@ -4,7 +4,7 @@ LISA is an academic SystemVerilog project for studying a minimal 32-bit SIMT pro
 
 ## Project Status
 
-**Current phase:** Phase 1 - architecture research and design decisions
+**Current phase:** Phase 2 - ISA specification and instruction encoding
 
 No RTL, testbench, synthesis, physical design, or measurement results are claimed yet.
 
@@ -16,7 +16,13 @@ LisaGPU/
 │   ├── ARCHITECTURE.md
 │   ├── PROJECT_REQUIREMENTS.md
 │   ├── DESIGN_DECISIONS.md
-│   └── REFERENCES.md
+│   ├── REFERENCES.md
+│   ├── ISA.md
+│   ├── INSTRUCTION_ENCODING.md
+│   ├── CONTROL_SIGNALS.md
+│   ├── MEMORY_SEMANTICS.md
+│   ├── INSTRUCTION_EXAMPLES.md
+│   └── VIRTUAL_SIMULATION.md
 ├── rtl/                 # Reserved for Phase 6
 ├── tb/                  # Reserved for verification
 ├── model/               # Reserved for Python reference model
@@ -32,6 +38,18 @@ LisaGPU/
 - `docs/PROJECT_REQUIREMENTS.md` - functional, RTL, verification, and laboratory requirements
 - `docs/DESIGN_DECISIONS.md` - alternatives and engineering tradeoffs
 - `docs/REFERENCES.md` - standards, research, and open-source references
+
+## Phase 2 Deliverables
+
+- `docs/ISA.md` - required and supporting instructions
+- `docs/INSTRUCTION_ENCODING.md` - exact bit layouts and representative encodings
+- `docs/CONTROL_SIGNALS.md` - decoder and FSM control ownership
+- `docs/MEMORY_SEMANTICS.md` - byte addressing, handshake, stalls, barriers, and reset
+- `docs/INSTRUCTION_EXAMPLES.md` - TID, vector, and shared-memory programs
+- `scripts/verify_lisa_isa.py` - independent encoding and collision validation
+- `docs/VIRTUAL_SIMULATION.md` - explicit cycle traces for instructions and memory/fault/reset cases
+
+Amnon's primary project requirements and the implementation traceability table are maintained in `docs/PROJECT_REQUIREMENTS.md`.
 
 ## Baseline Architecture
 
@@ -49,8 +67,8 @@ LisaGPU/
 
 ## Development Sequence
 
-1. Architecture research and design decisions - current
-2. ISA specification and instruction encoding
+1. Architecture research and design decisions - complete
+2. ISA specification and instruction encoding - complete
 3. Detailed processor schematics
 4. Manual and Python reference simulation
 5. Laboratory tool validation

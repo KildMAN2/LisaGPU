@@ -225,7 +225,7 @@ Use one shared PC for all 4 lanes initially.
 - Lane 0 can dominate repeated requests.
 - It can delay high lanes in fairness-sensitive workloads.
 
-### Round robin
+### Round robin alternative
 
 **Advantages**
 
@@ -249,9 +249,9 @@ Use one shared PC for all 4 lanes initially.
 
 ### Recommendation
 
-Use round-robin arbitration for independent lane access, unless laboratory synthesis proves fixed priority is lower risk and more verifiable. A one-hot completed mask should prevent repeated selection.
+Use fixed-priority arbitration with a 4-bit pending mask. Select lane 0, then lane 1, lane 2, and lane 3. Clear each lane when its single outstanding transaction completes. No lane selection pointer is needed.
 
-**Engineering justification:** all lanes must eventually complete, so fixed priority is not logically wrong, but round-robin avoids an easily criticized bias and is a small control addition.
+**Engineering justification:** fixed priority is simpler and deterministic. Starvation cannot occur for a finite four-lane memory instruction while memory responds because lane 0, 1, 2, and 3 complete in that fixed order.
 
 The arbiter shall serialize writes and loads. Same-address requests are legal but are not merged. A STORE to address `A` followed by a LOAD from `A` cannot begin until the STORE has completed and response state is observed.
 
@@ -271,7 +271,7 @@ The arbiter shall serialize writes and loads. Same-address requests are legal bu
 - Memory-complete and arrival conditions can be scattered across control logic.
 - Future masks require invasive changes.
 
-### Simple arrival mask/controller
+### Per-group arrival mask/controller alternative
 
 **Advantages**
 
@@ -296,17 +296,15 @@ The arbiter shall serialize writes and loads. Same-address requests are legal bu
 
 ### Recommendation
 
-Use a simple barrier controller or explicit barrier state in the shared control unit, not a counter/ticket subsystem.
+Use no dedicated barrier controller or arrival register. BAR is a shared-PC instruction that holds PC advancement until all prior memory operations are complete.
 
 Release rule:
 
 ```text
-barrier_release = barrier_encountered
-                 && all_previous_memory_complete
-                 && arrival_mask == active_thread_mask
+barrier_release = barrier_encountered && all_previous_memory_complete
 ```
 
-**Engineering justification:** lockstep execution makes a dedicated barrier counter redundant in the initial architecture. If masks and divergent lanes are added later, the controller can become the owning synchronization module.
+**Engineering justification:** lockstep execution makes every lane encounter the same BAR at the same PC, so an arrival mask would duplicate already-proven synchronization. Independent thread groups can be added later by grouping threads and replacing this shared rule with a per-group arrival mask and release state.
 
 ---
 
@@ -408,7 +406,7 @@ The exact offset scale is to be selected in Phase 2 and applied consistently in 
 - share decode and control between lanes;
 - share one PC and one instruction memory interface;
 - share one data memory and one arbiter;
-- use one barrier state machine;
+- use no dedicated barrier state machine in initial lockstep operation;
 - keep arithmetic as ADD/SUB plus AND/OR/XOR rather than complex ALUs;
 - reset only necessary architectural state.
 
