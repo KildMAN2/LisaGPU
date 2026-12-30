@@ -9,7 +9,7 @@ These traces are architectural models. They are not executed RTL or laboratory s
 - `completed_mask[i]`: lane i request completed successfully.
 - Exactly one accepted lane may be set.
 - `InstructionComplete = 1` only after all required state, responses, and writebacks are complete.
-- `PCEn = !MemoryBusy && !Fault && !Halted && !Reset && InstructionComplete`.
+- `PCEn = !Fault && !Halted && !Reset && InstructionComplete`.
 
 ## ADD Cycle Trace
 
@@ -17,8 +17,7 @@ Instruction: `ADD x3,x1,x2` at PC 0.
 
 | Cycle | PC | Lane 0 | Lane 1 | Lane 2 | Lane 3 | InstructionComplete | PC action |
 |---:|---:|---:|---:|---:|---:|---:|---|
-| C0 | 0 | decode | decode | decode | decode | 0 | hold |
-| C1 | 0 | write rs2 lane result | write rs2 lane result | write rs2 lane result | write rs2 lane result | 1 | PC=4 |
+| C0 | 0 | write x3 = x1 + x2 | write x3 = x1 + x2 | write x3 = x1 + x2 | write x3 = x1 + x2 | 1 | PC=4 |
 
 Non-LOAD writes use `InstructionComplete` and pulse once per lane.
 
@@ -28,8 +27,7 @@ Instruction: `TID x1` at PC 4.
 
 | Cycle | Lane 0 x1 | Lane 1 x1 | Lane 2 x1 | Lane 3 x1 | InstructionComplete | PC action |
 |---:|---:|---:|---:|---:|---:|---|
-| C0 | decode | decode | decode | decode | 0 | hold |
-| C1 | 0 | 1 | 2 | 3 | 1 | PC=8 |
+| C0 | 0 | 1 | 2 | 3 | 1 | PC=8 |
 
 ## Four-Lane LOAD Cycle Trace
 
@@ -37,15 +35,15 @@ Instruction: `LOAD x4,0(x5)`, lane addresses 0x100, 0x104, 0x108, 0x10C.
 
 | Cycle | pending | accepted | completed | Selected lane | Response | Lane write | PC action |
 |---|---|---|---|---|---|---|---|
-| C0 | 1111 | 0000 | 0000 | 0 | none | none | hold |
-| C1 | 1111 | 0000 | 0000 | 0 | wait ready | none | hold |
+| C0 | 0000 | 0000 | 0000 | — | EXEC → CHECK | none | hold |
+| C1 | 1111 | 0000 | 0000 | 0 | check aligned | none | hold |
 | C2 | 1110 | 0001 | 0000 | 0 | accepted | none | hold |
 | C3 | 1110 | 0000 | 0001 | 0 | response A | lane 0 writes A | hold |
-| C4 | 1100 | 0010 | 0001 | 1 | accepted | lane 1 pending | hold |
+| C4 | 1100 | 0010 | 0001 | 1 | accepted | lane 1 accepted | hold |
 | C5 | 1100 | 0000 | 0011 | 1 | response B | lane 1 writes B | hold |
-| C6 | 1000 | 0100 | 0011 | 2 | accepted | lane 2 pending | hold |
+| C6 | 1000 | 0100 | 0011 | 2 | accepted | lane 2 accepted | hold |
 | C7 | 1000 | 0000 | 0111 | 2 | response C | lane 2 writes C | hold |
-| C8 | 0000 | 1000 | 0111 | 3 | accepted | lane 3 pending | hold |
+| C8 | 0000 | 1000 | 0111 | 3 | accepted | lane 3 accepted | hold |
 | C9 | 0000 | 0000 | 1111 | 3 | response D | lane 3 writes D | PC advances |
 
 For LOAD:
@@ -58,6 +56,8 @@ RegWriteEnable[i] = RegWriteIntent && rd != 0 && !Fault && !Halted
 Earlier lanes write independently as their validated responses arrive. Lane 3 completion makes `InstructionComplete` true and allows PC advance.
 
 ## Four-Lane STORE Cycle Trace
+
+The STORE table starts at CHECK, one edge after EXEC. C8 here is C9 relative to EXEC. All traces assume immediate readiness and one-cycle response latency. Masks are post-edge.
 
 | Cycle | pending | accepted | completed | Selected lane | Memory action | PC action |
 |---|---|---|---|---|---|---|
@@ -114,8 +114,8 @@ Example: LOAD followed by STORE.
 
 | Cycle range | Instruction state | pending/accepted/completed | PC/action |
 |---|---|---|---|
-| C0-C9 | LOAD | 1111 -> 0000 / 0001 -> 0000 / 0000 -> 1111 | hold |
-| C10 | LOAD complete | 0000/0000/1111 | PC advances |
-| C11-C19 | STORE | fixed-priority lane 0 through lane 3 | hold, then advance |
+| C0-C8 | LOAD | through lane 3 acceptance | hold |
+| C9 | LOAD complete | 0000/0000/1111 | PC advances |
+| C10-C19 | STORE | fixed-priority lane 0 through lane 3 | hold, then advance |
 
 The second memory instruction cannot decode as active memory state until the first LOAD has completed every response and lane writeback.

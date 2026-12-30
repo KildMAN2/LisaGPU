@@ -175,7 +175,7 @@ The PC remains stalled through matching completion. `MemBusy` is asserted until 
 
 Zero-cycle memory responses are not supported: `request_valid && request_ready` at clock C causes acceptance, and `response_valid` is recognized only on a later clock edge C+1 or later. This keeps request, acceptance, response, and load writeback as distinct state transitions.
 
-Fixed-priority starvation cannot occur within a finite memory instruction while memory responds: lane 0 finishes before lane 1 is selected, lane 1 before lane 2, and lane 2 before lane 3. If a lane is active, it remains set in `pending_mask` until its own response completes, and no later lane can block a higher-priority lane. A lower-priority lane can wait at most for the completion of lanes 0 through its immediate predecessor.
+Fixed-priority starvation cannot occur within a finite memory instruction while memory responds: lane 0 finishes before lane 1 is selected, lane 1 before lane 2, and lane 2 before lane 3. If a lane is active, it remains pending until acceptance and then remains accepted until response, and no later lane can block a higher-priority lane. A lower-priority lane can wait at most for the completion of lanes 0 through its immediate predecessor.
 
 ## 8. Stall Conditions
 
@@ -189,19 +189,18 @@ The processor stalls if:
 - an illegal instruction or misaligned access is active;
 - reset or HALT state is active.
 
-The PC, pending memory mask, barrier state, and selected lane must remain stable during stalls.
+Hold PC and the instruction during a multi-cycle operation. Continue clocking the controller and masks. In REQUEST with ready low, keep valid, lane, address, direction and data stable. In WAIT without a response, hold the accepted lane and issue no new request. Reset overrides these holds. On the final response edge update writeback, completion and PC together.
 
 ## 9. Memory Completion
 
 An instruction-level memory-complete condition is:
 
 ```text
-completed_lane_mask == required_lane_mask
-&& no accepted request remains pending
-&& no response currently requires writeback
+last_response = WAIT && response_valid && accepted_mask[selected_lane]
+                && pending_mask == 0
 ```
 
-For a full 4-lane STORE or LOAD, `completed_lane_mask == 4'b1111`.
+For a full 4-lane STORE or LOAD, `completed_mask == 4'b1111`.
 
 Memory completion may use a separate pending mask and accepted mask to distinguish:
 
