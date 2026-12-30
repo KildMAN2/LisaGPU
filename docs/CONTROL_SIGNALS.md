@@ -35,25 +35,27 @@ The main FSM provides stall and completion signals.
 | `MemoryBusy` | 1 | Memory FSM | Prevents PC advance |
 | `BarrierRelease` | 1 | Barrier FSM | Releases a complete barrier |
 
-## 3. Control Table
+## 3. Decode intent
 
-| Instruction | RegWriteIntent | ALUSrc | ALUControl | MemRead | MemWrite | WBSel | ImmSel | PCEn | BarrierEnable | ThreadIDSelect | Halted | Fault | IllegalInstruction |
-|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| ADD | 1 | 0 | ADD | 0 | 0 | ALU | none | 1 | 0 | 0 | 0 | 0 |
-| SUB | 1 | 0 | SUB | 0 | 0 | ALU | none | 1 | 0 | 0 | 0 | 0 |
-| AND | 1 | 0 | AND | 0 | 0 | ALU | none | 1 | 0 | 0 | 0 | 0 |
-| OR | 1 | 0 | OR | 0 | 0 | ALU | none | 1 | 0 | 0 | 0 | 0 |
-| XOR | 1 | 0 | XOR | 0 | 0 | ALU | none | 1 | 0 | 0 | 0 | 0 |
-| ADDI | 1 | 1 | ADD | 0 | 0 | ALU | I | 1 | 0 | 0 | 0 | 0 |
-| LOAD | 1 | 1 | ADD | 1 | 0 | MEM | I | 0 | 0 | 0 | 0 | 0 |
-| STORE | 0 | 1 | ADD | 0 | 1 | none | S | 0 | 0 | 0 | 0 | 0 |
-| TID | 1 | 0 | none | 0 | 0 | TID | none | 1 | 0 | 1 | 0 | 0 |
-| BAR | 0 | 0 | none | 0 | 0 | none | none | 0 | 1 | 0 | 0 | 0 |
-| HALT | 0 | 0 | none | 0 | 0 | none | none | 0 | 0 | 0 | 1 | 0 |
-| NOP | 0 | 1 | ADD | 0 | 0 | ALU | I | 1 | 0 | 0 | 0 | 0 |
-| MOV | 1 | 0 | ADD | 0 | 0 | ALU | none | 1 | 0 | 0 | 0 | 0 |
-| BEQ reserved | 0 | 0 | compare | 0 | 0 | none | B | 0 initially | 0 | 0 | 0 | 1 initially |
-| BNE reserved | 0 | 0 | compare | 0 | 0 | none | B | 0 initially | 0 | 0 | 0 | 1 initially |
+PCEn, Halted and Fault are controller outputs. HaltIntent requests entry to HALTED. IllegalInstruction or failed alignment selects FAULT. NOP decodes exactly like ADDI x0,x0,0. The x0 guard suppresses its write.
+
+| Instruction | RegWriteIntent | ALUSrc | ALUControl | MemRead | MemWrite | WBSel | ImmSel | BarrierEnable | ThreadIDSelect | HaltIntent | IllegalInstruction |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ADD | 1 | 0 | ADD | 0 | 0 | ALU | none | 0 | 0 | 0 | 0 |
+| SUB | 1 | 0 | SUB | 0 | 0 | ALU | none | 0 | 0 | 0 | 0 |
+| AND | 1 | 0 | AND | 0 | 0 | ALU | none | 0 | 0 | 0 | 0 |
+| OR | 1 | 0 | OR | 0 | 0 | ALU | none | 0 | 0 | 0 | 0 |
+| XOR | 1 | 0 | XOR | 0 | 0 | ALU | none | 0 | 0 | 0 | 0 |
+| ADDI | 1 | 1 | ADD | 0 | 0 | ALU | I | 0 | 0 | 0 | 0 |
+| LOAD | 1 | 1 | ADD | 1 | 0 | MEM | I | 0 | 0 | 0 | 0 |
+| STORE | 0 | 1 | ADD | 0 | 1 | none | S | 0 | 0 | 0 | 0 |
+| TID | 1 | 0 | none | 0 | 0 | TID | none | 0 | 1 | 0 | 0 |
+| BAR | 0 | 0 | none | 0 | 0 | none | none | 1 | 0 | 0 | 0 |
+| HALT | 0 | 0 | none | 0 | 0 | none | none | 0 | 0 | 1 | 0 |
+| NOP | 1 | 1 | ADD | 0 | 0 | ALU | I | 0 | 0 | 0 | 0 |
+| MOV | 1 | 0 | ADD | 0 | 0 | ALU | none | 0 | 0 | 0 | 0 |
+| BEQ reserved | 0 | 0 | compare | 0 | 0 | none | B | 0 | 0 | 0 | 1 initially |
+| BNE reserved | 0 | 0 | compare | 0 | 0 | none | B | 0 | 0 | 0 | 1 initially |
 | JUMP reserved | 0 | 0 | none | 0 | 0 | none | J | 0 initially | 0 | 0 | 0 | 1 initially |
 
 ## 4. Signal Behavior
@@ -88,6 +90,8 @@ For arithmetic, TID, ADDI, or MOV, `InstructionComplete` is true after the share
 `IllegalInstruction` inhibits register writeback, memory requests, barrier effects, and HALT effects.
 
 ## 5. FSM-Generated Behavior
+
+PCEn = !Reset && !Fault && !Halted && (exec_done || last_response || barrier_release). Here exec_done covers only arithmetic, logic, ADDI and TID in EXEC. last_response requires WAIT, response_valid, the outstanding lane and no pending bits. barrier_release requires BAR state and idle memory. Fault and halt hold PC until reset.
 
 The FSM owns:
 

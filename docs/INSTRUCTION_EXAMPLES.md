@@ -201,7 +201,7 @@ After LOAD:
 | 2 | 2 |
 | 3 | 3 |
 
-## 4. Programmatic Verification
+## 5. Programmatic Verification
 
 Run:
 

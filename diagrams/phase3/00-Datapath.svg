@@ -86,10 +86,10 @@
 <path d="M990 120H1280V310" fill="none" stroke="#2458af" stroke-width="2.6" marker-end="url(#m2458af)"/>
 <path d="M1340 310V92H970V110" fill="none" stroke="#af5014" stroke-width="2.6" marker-end="url(#maf5014)"/>
 <text x="1410" y="167" font-size="15" font-weight="400" fill="#2458af">start / R/W</text>
-<text x="1440" y="230" font-size="16" font-weight="400" fill="#af5014">fault / final / lane</text>
+<text x="1440" y="230" font-size="16" font-weight="400" fill="#af5014">misalign / final / lane</text>
 <text x="1400" y="618" font-size="17" font-weight="700" fill="#af5014">Request   valid ∧ ready</text>
 <text x="1400" y="650" font-size="17" font-weight="700" fill="#007963">Response   data or ACK</text>
-<text x="1400" y="687" font-size="15" font-weight="400" fill="#193651">Only the saved lane writes a load.</text>
+<text x="1400" y="687" font-size="15" font-weight="400" fill="#193651">WE[i] uses validated lane i response.</text>
 <text x="270" y="795" font-size="18" font-weight="700" fill="#2458af">01    EXECUTE</text>
 <text x="270" y="832" font-size="17" font-weight="400" fill="#193651">ADD · SUB · AND · OR · XOR use rs2.</text>
 <text x="270" y="861" font-size="17" font-weight="400" fill="#193651">ADDI and addresses use the immediate.</text>
@@ -99,5 +99,14 @@
 <text x="1330" y="795" font-size="18" font-weight="700" fill="#2458af">03    ADVANCE</text>
 <text x="1330" y="832" font-size="17" font-weight="400" fill="#193651">Last reply enables PC + 4. BAR waits for idle.</text>
 <text x="1330" y="861" font-size="17" font-weight="400" fill="#193651">HALT and FAULT hold the PC until reset.</text>
-<text x="800" y="920" font-size="16" font-weight="400" fill="#193651">Rising edge   •   Reset has priority   •   Data paths are 32 bits   •   Blue indicates control and instruction fields   •   Crossings without dots are separate</text>
-<circle cx="160" cy="450" r="5"/><circle cx="393" cy="450" r="5"/><circle cx="688" cy="490" r="5"/><circle cx="995" cy="460" r="5"/><circle cx="990" cy="142" r="5"/></svg>
+<text x="800" y="920" font-size="16" font-weight="400" fill="#193651">CLK ↑   •   Reset overrides writes and clears PC   •   Data paths are 32 bits   •   Blue indicates control and instruction fields   •   Crossings without dots are separate</text>
+<circle cx="160" cy="450" r="5"/><circle cx="393" cy="450" r="5"/><circle cx="688" cy="490" r="5"/><circle cx="995" cy="460" r="5"/><circle cx="990" cy="142" r="5"/><path d="M280 175V235H180V600H230" fill="none" stroke="#2458af" stroke-width="2.6" marker-end="url(#m2458af)"/>
+<text x="241" y="223" font-size="16" fill="#2458af">ImmSel</text>
+<path d="M1440 403H1385" fill="none" stroke="#2458af" stroke-width="2.6" marker-end="url(#m2458af)"/>
+<text x="1412" y="348" font-size="13" fill="#af5014">valid</text>
+<text x="1412" y="392" font-size="13" fill="#2458af">ready</text>
+<text x="1412" y="468" font-size="13" fill="#007963">rsp</text>
+<text x="1412" y="484" font-size="13" fill="#007963">valid</text>
+<text x="1308" y="482" font-size="14" fill="#af5014">check all addr[1:0]</text>
+<text x="1308" y="508" font-size="14" fill="#af5014">before issue</text>
+</svg>
