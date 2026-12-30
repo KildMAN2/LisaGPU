@@ -114,7 +114,7 @@ Each lane produces at most one write request. The arbiter processes them seriall
 5. on acceptance, clear `pending_mask[selected_lane]` and set `accepted_mask[selected_lane]`;
 6. keep `request_valid = 0` during the outstanding transaction;
 7. wait for a matching response/acknowledgment;
-8. for STORE, clear `accepted_mask` and set `completed_mask` only on the response; for LOAD, route data and set both in the same completing cycle;
+8. on a successful response, clear `accepted_mask[i]` and set `completed_mask[i]`; for LOAD, perform lane i writeback in the same completing cycle unless rd is x0;
 9. select the next lowest pending lane after completion.
 
 An accepted STORE is never reissued. A pending STORE address/data pair is latched with the selected lane and remains unchanged until response completion.
@@ -143,7 +143,7 @@ The request and response behavior is explicit:
 2. A request is accepted when `request_valid && request_ready`.
 3. On acceptance, `pending_mask[selected_lane]` is cleared and `accepted_mask[selected_lane]` is set.
 4. The arbiter has exactly one accepted transaction and waits for `response_valid` for that transaction.
-5. For LOAD, `LoadResponseValid[selected_lane]` is asserted for the completing cycle, response data is written only to `selected_lane`, accepted state is cleared, and completed state is set.
+5. For LOAD, `LoadResponseValid[selected_lane]` is asserted for the completing cycle; clear `accepted_mask[selected_lane]`, set `completed_mask[selected_lane]`, and perform validated lane-local writeback to `rd` unless rd is x0.
 6. For STORE, the matching acknowledgment/response completes the write; accepted state is cleared and completed state is set.
 7. The arbiter cannot present the accepted lane again during the outstanding transaction.
 

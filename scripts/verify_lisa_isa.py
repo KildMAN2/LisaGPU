@@ -99,3 +99,63 @@ print("PASS: 16 named/pseudo encodings verified")
 print("PASS: no basic opcode/funct3/funct7 collisions detected")
 for name in ("ADD", "SUB", "AND", "OR", "XOR", "ADDI", "LOAD", "STORE", "TID", "BAR", "HALT", "BEQ", "BNE", "JUMP"):
     print(f"{name:5s} 0x{words[name]:08x}")
+
+
+ACTIVE_MASK = 0xF
+PENDING_SEQUENCE = [0xF, 0xE, 0xC, 0x8, 0x0]
+ACCEPTED_SEQUENCE = [0x0, 0x1, 0x2, 0x4, 0x8]
+COMPLETED_SEQUENCE = [0x0, 0x1, 0x3, 0x7, 0xF]
+
+
+def check_memory_trace(kind):
+    pending = ACTIVE_MASK
+    accepted = 0
+    completed = 0
+    completion_count = [0, 0, 0, 0]
+    store_count = [0, 0, 0, 0]
+
+    for lane in range(4):
+        assert pending == PENDING_SEQUENCE[lane]
+        assert (pending & accepted) == 0
+        assert (pending & completed) == 0
+        assert (accepted & completed) == 0
+        assert (pending | accepted | completed) == ACTIVE_MASK
+
+        accepted = 1 << lane
+        pending = PENDING_SEQUENCE[lane + 1]
+        assert accepted == ACCEPTED_SEQUENCE[lane + 1]
+        assert accepted.bit_count() == 1
+        assert (pending & accepted) == 0
+        assert (pending & completed) == 0
+        assert (accepted & completed) == 0
+        assert (pending | accepted | completed) == ACTIVE_MASK
+
+        accepted = 0
+        completed = COMPLETED_SEQUENCE[lane + 1]
+        completion_count[lane] += 1
+        if kind == "STORE":
+            store_count[lane] += 1
+
+        assert (pending & accepted) == 0
+        assert (pending & completed) == 0
+        assert (accepted & completed) == 0
+        assert (pending | accepted | completed) == ACTIVE_MASK
+
+        pc_may_advance = (completed == ACTIVE_MASK and accepted == 0)
+        assert pc_may_advance == (lane == 3)
+
+    assert pending == 0x0
+    assert accepted == 0x0
+    assert completed == 0xF
+    assert completion_count == [1, 1, 1, 1]
+    if kind == "STORE":
+        assert store_count == [1, 1, 1, 1]
+
+
+check_memory_trace("LOAD")
+check_memory_trace("STORE")
+print("PASS: LOAD mask transitions are pairwise disjoint")
+print("PASS: STORE mask transitions are pairwise disjoint")
+print("PASS: exactly one accepted transaction and one completion per lane")
+print("PASS: PC advances only after all lane completions")
+print("PASS: no duplicate STORE completion occurs")

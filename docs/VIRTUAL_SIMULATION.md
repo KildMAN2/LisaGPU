@@ -39,12 +39,12 @@ Instruction: `LOAD x4,0(x5)`, lane addresses 0x100, 0x104, 0x108, 0x10C.
 |---|---|---|---|---|---|---|---|
 | C0 | 1111 | 0000 | 0000 | 0 | none | none | hold |
 | C1 | 1111 | 0000 | 0000 | 0 | wait ready | none | hold |
-| C2 | 0111 | 0001 | 0000 | 0 | accepted | none | hold |
-| C3 | 0111 | 0000 | 0001 | 0 | response A | lane 0 writes A | hold |
-| C4 | 0011 | 0010 | 0001 | 1 | accepted | lane 1 pending | hold |
-| C5 | 0011 | 0000 | 0011 | 1 | response B | lane 1 writes B | hold |
-| C6 | 0001 | 0100 | 0011 | 2 | accepted | lane 2 pending | hold |
-| C7 | 0001 | 0000 | 0111 | 2 | response C | lane 2 writes C | hold |
+| C2 | 1110 | 0001 | 0000 | 0 | accepted | none | hold |
+| C3 | 1110 | 0000 | 0001 | 0 | response A | lane 0 writes A | hold |
+| C4 | 1100 | 0010 | 0001 | 1 | accepted | lane 1 pending | hold |
+| C5 | 1100 | 0000 | 0011 | 1 | response B | lane 1 writes B | hold |
+| C6 | 1000 | 0100 | 0011 | 2 | accepted | lane 2 pending | hold |
+| C7 | 1000 | 0000 | 0111 | 2 | response C | lane 2 writes C | hold |
 | C8 | 0000 | 1000 | 0111 | 3 | accepted | lane 3 pending | hold |
 | C9 | 0000 | 0000 | 1111 | 3 | response D | lane 3 writes D | PC advances |
 
@@ -62,12 +62,12 @@ Earlier lanes write independently as their validated responses arrive. Lane 3 co
 | Cycle | pending | accepted | completed | Selected lane | Memory action | PC action |
 |---|---|---|---|---|---|---|
 | C0 | 1111 | 0000 | 0000 | 0 | present write | hold |
-| C1 | 0111 | 0001 | 0000 | 0 | wait response | hold |
-| C2 | 0111 | 0000 | 0001 | 1 | present write | hold |
-| C3 | 0011 | 0010 | 0001 | 1 | wait response | hold |
-| C4 | 0011 | 0000 | 0011 | 2 | present write | hold |
-| C5 | 0001 | 0100 | 0011 | 2 | wait response | hold |
-| C6 | 0001 | 0000 | 0111 | 3 | present write | hold |
+| C1 | 1110 | 0001 | 0000 | 0 | wait response | hold |
+| C2 | 1110 | 0000 | 0001 | 1 | present write | hold |
+| C3 | 1100 | 0010 | 0001 | 1 | wait response | hold |
+| C4 | 1100 | 0000 | 0011 | 2 | present write | hold |
+| C5 | 1000 | 0100 | 0011 | 2 | wait response | hold |
+| C6 | 1000 | 0000 | 0111 | 3 | present write | hold |
 | C7 | 0000 | 1000 | 0111 | 3 | wait response | hold |
 | C8 | 0000 | 0000 | 1111 | none | complete | PC advances |
 
