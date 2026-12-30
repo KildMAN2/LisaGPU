@@ -86,7 +86,7 @@ No lane arrival register or dedicated barrier controller is needed under lockste
 
 ## Reset During Memory Access
 
-Before reset: lane 1 LOAD is accepted, `pending=1101`, `accepted=0010`, `completed=0001`.
+Before reset: lane 1 LOAD is accepted, `pending=1100`, `accepted=0010`, `completed=0001`.
 
 | Cycle | Reset | pending | accepted | completed | response_valid | PC/action |
 |---|---|---|---|---|---|---|
