@@ -1,0 +1,24 @@
+# Editor and OS metadata
+.vscode/
+*.code-workspace
+Thumbs.db
+.DS_Store
+
+# Build and simulation artifacts
+build/
+work/
+sim/
+*.log
+*.jou
+*.pb
+*.dcp
+*.bit
+*.vcd
+*.fst
+*.shm/
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
