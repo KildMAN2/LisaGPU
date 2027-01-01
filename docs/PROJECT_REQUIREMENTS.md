@@ -166,8 +166,8 @@ Status meanings:
 | AM-05 | Branch and Jump | `docs/ISA.md`, `docs/INSTRUCTION_ENCODING.md` | `branch_unit`, future PC multiplexer | Reserved encoding and future branch/jump tests | Planned |
 | AM-06 | BAR | `docs/MEMORY_SEMANTICS.md`, `docs/CONTROL_SIGNALS.md` | `barrier_controller` or FSM-owned state | Arrival-mask and memory-completion assertions | Documented |
 | AM-07 | Thread IDs | `docs/ARCHITECTURE.md`, `docs/ISA.md` | `thread_id`, TID writeback selector | TID x1 directed test across lanes 0-3 | Documented |
-| AM-08 | RISC-V-style schematic | `docs/ARCHITECTURE.md`, `docs/DATAPATH.md` future | Full datapath integration | Schematic-to-RTL comparison | Planned; no diagram implementation claim |
-| AM-09 | Virtual simulation | `model/` reference model, `docs/VIRTUAL_SIMULATION.md` future | Python model and RTL simulator | Python/RTL cycle comparison | Future verification |
+| AM-08 | RISC-V-style schematic | `diagrams/phase3/00-Datapath.svg`, `diagrams/phase3/README.md` | Full datapath integration | Schematic-to-RTL comparison | Schematics drawn, RTL comparison pending |
+| AM-09 | Virtual simulation | `model/lisa.py`, `model/check.py`, `docs/VIRTUAL_SIMULATION.md` | Python model and RTL simulator | Hand traces vs Python, then Python vs RTL | Python checks passed, RTL pending |
 | AM-10 | Laboratory simple simulation | `docs/VERIFICATION_PLAN.md`, `docs/RESULTS.md` future | Counter test first, then processor testbench | Executed laboratory logs and waveforms | Future verification |
 | AM-11 | SystemVerilog implementation | RTL modules under `rtl/` | All Phase 6 modules | Compile, lint, unit, and integration tests | Planned |
 | AM-12 | Final processor simulation | `tb/`, `docs/VERIFICATION_PLAN.md` future | Integrated `lisa_top` | Full self-checking processor tests | Future verification |

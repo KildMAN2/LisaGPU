@@ -4,9 +4,23 @@ LISA is an academic SystemVerilog project for studying a minimal 32-bit SIMT pro
 
 ## Project Status
 
-**Current phase:** Phase 2 - ISA specification and instruction encoding
+**Current phase:** Phase 4 — Python reference simulation
 
-No RTL, testbench, synthesis, physical design, or measurement results are claimed yet.
+[Explore the four lanes and instruction traces](diagrams/phase3/README.md)
+
+![LISA datapath](diagrams/phase3/00-Datapath.svg)
+
+Run from the repository root with Python 3.10 or newer.
+
+```sh
+python3 scripts/verify_lisa_isa.py
+python3 model/check.py
+python3 model/lisa.py
+```
+
+[Simulation assumptions and results](model/README.md) · [Cycle traces](docs/VIRTUAL_SIMULATION.md)
+
+Lab validation, RTL, synthesis and physical design remain pending.
 
 ## Initial Directory Structure
 
@@ -25,7 +39,7 @@ LisaGPU/
 │   └── VIRTUAL_SIMULATION.md
 ├── rtl/                 # Reserved for Phase 6
 ├── tb/                  # Reserved for verification
-├── model/               # Reserved for Python reference model
+├── model/               # Executable Python reference and checks
 ├── scripts/             # Reserved for simulation/synthesis scripts
 ├── diagrams/            # Reserved for editable architecture diagrams
 ├── presentations/       # Reserved for project presentations
