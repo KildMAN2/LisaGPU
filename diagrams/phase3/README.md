@@ -6,6 +6,10 @@
 
 ![Four-lane core](01-Processor.svg)
 
+## Phase 4.1 — Active mask
+
+The bottom panel of sheet 00 adds register gating and memory participation. Dashed branch blocks are future design options. The twelve supporting sheets and PDF show the reset configuration (1111). For partial masks, substitute the issue mask for the initial pending bits and skip inactive addresses. See [model semantics and tests](../../model/README.md#phase-41--lane-participation).
+
 ## Sheet index
 
 - [01 · Processor](01-Processor.svg)

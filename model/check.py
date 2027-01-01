@@ -67,3 +67,40 @@ for f, expected in [(0, 12), (7, 1), (6, 11), (4, 10), (0x40000, 6)]:
     m.step()
     assert all(r[3] == expected for r in m.reg)
 print('PASS: documented masks, PC, alignment, reset, x0, illegal opcode and ALU')
+
+# TID x1, ADDI x2,x1,1, STORE x2,0(x5), LOAD x4,0(x5), BAR, HALT
+for mask in range(16):
+    for stalled in (False, True):
+        m = Lisa([0x8b, 0x108113, 0x22a023, 0x2a203, 0x100b, 0x2b],
+                 active_mask=mask)
+        expected = [r.copy() for r in m.reg]
+        memory = {}
+        for i, r in enumerate(m.reg):
+            active = mask & (1 << i)
+            addr = 64 + 4*i
+            r[5] = addr if active else addr + 1
+            r[1] = r[2] = r[4] = 99
+            expected[i] = r.copy()
+            if active:
+                expected[i][1:3] = [i, i+1]
+                expected[i][4] = memory[addr] = i+1
+        requests = []
+        for edge in range(150):
+            prev = m.state
+            m.step(ready=not stalled or edge % 3 == 0,
+                   response=not stalled or edge % 4 == 0)
+            if prev == 'REQUEST' and m.state == 'WAIT':
+                requests.append(m.request[0])
+            assert not (m.pending | m.accepted | m.completed) & ~mask
+            if m.state == 'HALTED':
+                break
+        assert m.state == 'HALTED' and m.pc == 20, (mask, m.fault)
+        assert requests == [i for i in range(4) if mask & (1 << i)] * 2
+        assert m.reg == expected and m.memory == memory, mask
+        m.step(reset=True)
+        assert m.active_mask == 15
+
+m = Lisa([0xffffffff], active_mask=0)
+m.step()
+assert m.fault == 'ILLEGAL_INSTRUCTION'
+print('PASS: all 16 masks with and without stalls, reset and empty-mask decode')

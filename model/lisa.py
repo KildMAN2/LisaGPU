@@ -7,12 +7,16 @@ OPS = {(0, 0): operator.add, (0, 32): operator.sub,
 
 
 class Lisa:
-    def __init__(self, program, memory=None):
+    def __init__(self, program, memory=None, *, active_mask=0b1111):
+        if type(active_mask) is not int or not 0 <= active_mask <= 15:
+            raise ValueError("active_mask must be a four-bit integer")
         self.program = list(program)
         self.memory = {} if memory is None else memory
         self.reset()
+        self.active_mask = active_mask  # Test override after reset.
 
     def reset(self):
+        self.active_mask = 0b1111
         self.pc = self.pending = self.accepted = self.completed = 0
         self.state = 'EXEC'
         self.reg = [[0] * 32 for _ in range(4)]
@@ -39,10 +43,13 @@ class Lisa:
             self.retire()
             return
         if self.state == 'CHECK':
-            if any(a & 3 for a in self.address):
+            if any(a & 3 for i, a in enumerate(self.address) if self.participants & (1 << i)):
                 self.fail('MISALIGNED_MEMORY')
                 return
-            self.pending = 15
+            self.pending = self.participants
+            if not self.pending:
+                self.retire()
+                return
             self.state = 'REQUEST'
             return
         if self.state == 'REQUEST':
@@ -85,6 +92,7 @@ class Lisa:
         elif w == 0x100b:
             self.state = 'BAR'
         elif op in (3, 35) and f == 2:
+            self.participants = self.active_mask
             self.rd, self.store = rd, op == 35
             self.address = [(r[a] + imm) & MASK for r in self.reg]
             self.data = [r[b] for r in self.reg]
@@ -100,7 +108,7 @@ class Lisa:
                 else:
                     self.fail('ILLEGAL_INSTRUCTION')
                     return
-                if rd:
+                if rd and self.active_mask & (1 << i):
                     r[rd] = value & MASK
             self.retire()
 
