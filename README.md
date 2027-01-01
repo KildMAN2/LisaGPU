@@ -4,7 +4,9 @@ LISA is an academic SystemVerilog project for studying a minimal 32-bit SIMT pro
 
 ## Project Status
 
-**Current phase:** Phase 4 — Python reference simulation
+**Current phase:** Steps 3–4 — [Assembly demo and architecture comparison](docs/ASSEMBLY.md)
+
+[Three-stage pipeline](diagrams/phase3/13-Pipeline.svg)
 
 [Explore the four lanes and instruction traces](diagrams/phase3/README.md)
 
@@ -15,7 +17,9 @@ Run from the repository root with Python 3.10 or newer.
 ```sh
 python3 scripts/verify_lisa_isa.py
 python3 model/check.py
-python3 model/lisa.py
+python3 model/run.py programs/vector_add.asm --trace --hex vector.hex
+python3 model/compare.py
+python3 model/check_assembly.py
 ```
 
 [Simulation assumptions and results](model/README.md) · [Cycle traces](docs/VIRTUAL_SIMULATION.md)
@@ -97,3 +101,4 @@ Amnon's primary project requirements and the implementation traceability table a
 ## Source and Measurement Policy
 
 Architecture sources are documented in `docs/REFERENCES.md`. The project will not report technology areas, timing, power, or layout utilization until the corresponding laboratory tool and PDK information are actually known and executed.
+

@@ -4,12 +4,12 @@ from pathlib import Path
 from lisa import Lisa
 
 docs = Path(__file__).resolve().parents[1] / 'docs'
-examples = (docs / 'INSTRUCTION_EXAMPLES.md').read_text().split('\n## ')
+from assembler import example
 traces = (docs / 'VIRTUAL_SIMULATION.md').read_text()
 
 
 def program(n):
-    return [int(w, 16) for w in re.findall(r'`(0x[0-9A-Fa-f]{8})` *\|', examples[n])]
+    return example(n)
 
 
 for n in (1, 2, 3, 4):
@@ -104,3 +104,4 @@ m = Lisa([0xffffffff], active_mask=0)
 m.step()
 assert m.fault == 'ILLEGAL_INSTRUCTION'
 print('PASS: all 16 masks with and without stalls, reset and empty-mask decode')
+

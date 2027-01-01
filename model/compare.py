@@ -1,6 +1,5 @@
 """Run with python3 model/compare.py from the repository root."""
-import re
-from pathlib import Path
+from assembler import example
 from lisa import Lisa
 from pipeline import Pipeline
 
@@ -27,11 +26,9 @@ def compare(words, stalled=False, preload=False, mask=15):
 
 
 if __name__ == '__main__':
-    docs = Path(__file__).resolve().parents[1] / 'docs'
-    examples = (docs / 'INSTRUCTION_EXAMPLES.md').read_text().split('\n## ')
     print('Example | normal A/B | delayed A/B')
     for n in range(1, 5):
-        words = [int(w, 16) for w in re.findall(r'`(0x[0-9A-Fa-f]{8})` *\|', examples[n])]
+        words = example(n)
         assert words and run(Lisa, words, False, n == 2)[1][0] == 'HALTED'
         print(n, compare(words, False, n == 2), compare(words, True, n == 2))
 
@@ -48,3 +45,4 @@ if __name__ == '__main__':
     assert p.wb is p.ex is None and p.fetch_pc == p.pc == 0
     assert compare([0x8b, 0x108133, 0x2b]) == (3, 5)
     print('PASS')
+
