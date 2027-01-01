@@ -1,0 +1,7 @@
+ADDI x1,x0,10
+ADDI x2,x0,7
+AND x3,x1,x2
+OR x4,x1,x2
+XOR x5,x1,x2
+HALT
+
